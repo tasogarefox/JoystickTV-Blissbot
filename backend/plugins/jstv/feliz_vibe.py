@@ -30,18 +30,19 @@ DEFAULT_INTENSITY = 50
 
 PATTERNS: dict[str, signals.SignalExpr] = {}
 
-# Lovense Patterns
-PATTERNS["pause"] = signal_builder.parse("1s 0%")
-PATTERNS["earthquake"] = signal_builder.parse("1s 0% 20% 40% 60% 80% 100%")
-PATTERNS["quake"] = PATTERNS["earthquake"]
-PATTERNS["fireworks"] = signal_builder.parse("1s 0% 10% 20% 30% 40% 50% 60% 70% 100%")
-# PATTERNS["fire"] = PATTERNS["fireworks"]
-PATTERNS["wave"] = signal_builder.parse("3s 1..100..1%")
-PATTERNS["pulse"] = signal_builder.parse("1s 0% 100%")
+# # Lovense Patterns
+# PATTERNS["pause"] = signal_builder.parse("1s 0%")
+# PATTERNS["earthquake"] = signal_builder.parse("1s 0% 20% 40% 60% 80% 100%")
+# PATTERNS["quake"] = PATTERNS["earthquake"]
+# PATTERNS["fireworks"] = signal_builder.parse("1s 0% 10% 20% 30% 40% 50% 60% 70% 100%")
+# # PATTERNS["fire"] = PATTERNS["fireworks"]
+# PATTERNS["wave"] = signal_builder.parse("3s 1..100..1%")
+# PATTERNS["pulse"] = signal_builder.parse("1s 0% 100%")
 
 # Custom patterns
 PATTERNS["hills"] = signal_builder.parse("3s 20-100..30-70..80-0% 0.2s 0%")
 PATTERNS["ocean"] = signal_builder.parse("1.5s 50..50-100% mirror 50..50-0% mirror")
+PATTERNS["wave"] = PATTERNS["ocean"]
 
 
 # ==============================================================================
@@ -52,9 +53,9 @@ class TipPatternLevel(NamedTuple):
     expr: signals.SignalExpr
 
 TIP_PATTERNS_LEVELS: list[TipPatternLevel] = [
-    TipPatternLevel(30, signal_builder.parse(":wave * 100% * 1sec-per-token + 60s")),
-    TipPatternLevel(10, signal_builder.parse(":wave * 70% * 4sec-per-token + 20s")),
-    TipPatternLevel(1, signal_builder.parse(":wave * 40% * 8sec-per-token")),
+    TipPatternLevel(30, signal_builder.parse(":ocean * 100% * 1sec-per-token + 60s")),
+    TipPatternLevel(10, signal_builder.parse(":ocean * 70% * 4sec-per-token + 20s")),
+    TipPatternLevel(1, signal_builder.parse(":ocean * 40% * 8sec-per-token")),
 ]
 
 TIP_PATTERNS_SPECIAL: dict[int, signals.SignalExpr] = {
