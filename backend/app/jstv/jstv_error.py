@@ -13,5 +13,8 @@ class JSTVTokenRefreshError(JSTVAuthError):
 class JSTVOAuthInitError(JSTVAuthError):
     """OAuth initialization failed."""
 
-class JSTVWebError(JSTVError):
+class JSTVAPIError(JSTVError):
+    """Base exception for JSTV-API exluding authentification."""
+
+class JSTVAPIRequestError(JSTVAPIError):
     """JSTV API request failed."""

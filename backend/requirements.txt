@@ -1,3 +1,4 @@
+colorama
 httpx
 websockets
 python-dotenv
@@ -5,7 +6,7 @@ uvicorn
 fastapi
 jinja2
 alembic
-sqlalchemy
+sqlalchemy[asyncio]
 aiosqlite
 cryptography
 obs-ws-client

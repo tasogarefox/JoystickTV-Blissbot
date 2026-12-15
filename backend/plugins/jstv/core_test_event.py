@@ -30,7 +30,7 @@ class TestJSTVEventCommand(JSTVCommand):
 
         try:
             await jstv_web.send_test_event(event, data)
-        except jstv_error.JSTVWebError:
+        except jstv_error.JSTVAPIError:
             await ctx.reply(
                 f"Failed to send test event: {event} {data}",
             )

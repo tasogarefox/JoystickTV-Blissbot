@@ -98,10 +98,9 @@ else:
     @app.get(settings.FRONTEND_BASE_URL, include_in_schema=False)
     async def read_app(request: Request):
         return templates.TemplateResponse(
+            request,
             "index.html",
             {
-                "request": request,
                 "APP_NAME": settings.APP_NAME,
-                "FRONTEND_DIST_DIR": paths.FRONTEND_DIST_DIR,
             },
         )

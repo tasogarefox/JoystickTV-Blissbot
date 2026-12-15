@@ -3,11 +3,13 @@ import asyncio
 import logging
 import httpx
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
-from .jstv_error import JSTVWebError
+from app.utils.datetime import utcnow
+
+from .jstv_error import JSTVAPIRequestError
 
 logger = logging.getLogger(__name__)
 
@@ -41,18 +43,22 @@ class AccessData(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str
-    expires_at: datetime = Field(alias="expires_in")  # NOTE: This is infact an absolute timestamp
+    expires_in: timedelta
+    scope: str | None = None
 
-class StreamSettings(BaseModel):
+    created_at: datetime = Field(default_factory=utcnow)  # Custom field to calculate `expires_at`
+
+    @computed_field
+    @property
+    def expires_at(self) -> datetime:
+        return self.created_at + self.expires_in
+
+class StreamIdentity(BaseModel):
+    channel_id: str
     username: str
-    stream_title: str | None
-    chat_welcome_message: str | None
-    banned_chat_words: tuple[str, ...]
-    device_active: bool
+    nickname: str | None
     photo_url: str | None
     live: bool
-    number_of_followers: int
-    channel_id: str
 
 
 # ==============================================================================
@@ -66,10 +72,9 @@ async def fetch_init_access_token(auth_code: str) -> AccessData:
     }
 
     headers = {
-        "Authorization": f"Basic {ACCESS_TOKEN}",
         "Content-Type": "application/x-www-form-urlencoded",
-        # "X-JOYSTICK-STATE": "abcflask123",
         "Accept": "application/json",
+        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     try:
@@ -79,10 +84,10 @@ async def fetch_init_access_token(auth_code: str) -> AccessData:
             return AccessData.model_validate(response.json())
     except httpx.HTTPStatusError as e:
         logger.error("HTTP error while getting access token: %s", e.response.text)
-        raise JSTVWebError("HTTP error while getting access token") from e
+        raise JSTVAPIRequestError("HTTP error while getting access token") from e
     except httpx.RequestError as e:
         logger.error("Network error while getting access token: %s", e)
-        raise JSTVWebError("Network error while getting access token") from e
+        raise JSTVAPIRequestError("Network error while getting access token") from e
 
 async def fetch_refresh_access_token(refresh_token: str) -> AccessData:
     params = {
@@ -91,10 +96,9 @@ async def fetch_refresh_access_token(refresh_token: str) -> AccessData:
     }
 
     headers = {
-        "Authorization": f"Basic {ACCESS_TOKEN}",
         "Content-Type": "application/x-www-form-urlencoded",
-        # "X-JOYSTICK-STATE": "abcflask123",
         "Accept": "application/json",
+        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     try:
@@ -104,30 +108,30 @@ async def fetch_refresh_access_token(refresh_token: str) -> AccessData:
             return AccessData.model_validate(response.json())
     except httpx.HTTPStatusError as e:
         logger.error("HTTP error while refreshing access token: %s", e.response.text)
-        raise JSTVWebError("HTTP error while refreshing access token") from e
+        raise JSTVAPIRequestError("HTTP error while refreshing access token") from e
     except httpx.RequestError as e:
         logger.error("Network error while refreshing access token: %s", e)
-        raise JSTVWebError("Network error while refreshing access token") from e
+        raise JSTVAPIRequestError("Network error while refreshing access token") from e
 
-async def fetch_stream_settings(access_token: str) -> StreamSettings:
+async def fetch_identity(access_token: str) -> StreamIdentity:
     headers = {
-        "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",
+        "Authorization": f"Bearer {access_token}",
     }
 
-    url = f"{API_HOST}/api/users/stream-settings"
+    url = f"{API_HOST}/api/v1/me/identity"
 
     try:
         async with semaphore, httpx.AsyncClient(timeout=WEB_TIMEOUT) as client:
             response = await client.get(url, headers=headers)
             response.raise_for_status()
-            return StreamSettings.model_validate(response.json())
+            return StreamIdentity.model_validate(response.json())
     except httpx.HTTPStatusError as e:
-        logger.error("HTTP error while fetching stream settings: %s", e.response.text)
-        raise JSTVWebError("HTTP error while fetching stream settings") from e
+        logger.error("HTTP error while fetching stream identity: %s", e.response.text)
+        raise JSTVAPIRequestError("HTTP error while fetching stream identity") from e
     except httpx.RequestError as e:
-        logger.error("Network error while fetching stream settings: %s", e)
-        raise JSTVWebError("Network error while fetching stream settings") from e
+        logger.error("Network error while fetching stream identity: %s", e)
+        raise JSTVAPIRequestError("Network error while fetching stream identity") from e
 
 async def send_test_event(event: str, data: str) -> None:
     payload = {
@@ -138,9 +142,9 @@ async def send_test_event(event: str, data: str) -> None:
     }
 
     headers = {
-        "Authorization": f"Basic {ACCESS_TOKEN}",
         "Content-Type": "application/json",
         "Accept": "application/json",
+        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     url = f"{API_HOST}/echo"
@@ -151,7 +155,7 @@ async def send_test_event(event: str, data: str) -> None:
             response.raise_for_status()
     except httpx.HTTPStatusError as e:
         logger.error("HTTP error while sending test event: %s", e.response.text)
-        raise JSTVWebError("HTTP error while sending test event") from e
+        raise JSTVAPIRequestError("HTTP error while sending test event") from e
     except httpx.RequestError as e:
         logger.error("Network error while sending test event: %s", e)
-        raise JSTVWebError("Network error while sending test event") from e
+        raise JSTVAPIRequestError("Network error while sending test event") from e

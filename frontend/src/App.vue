@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p>Visit <a href="/jstv/install/">INSTALL</a> to install the Bot.</p>
+    <p>Visit <a href="/jstv/oauth/install/">INSTALL</a> to install the Bot.</p>
     <div>
       <p>Overlays:</p>
       <p><a href="/app/overlay/vibegraph/">vibegraph</a></p>

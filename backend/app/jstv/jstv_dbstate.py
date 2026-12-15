@@ -11,7 +11,7 @@ from app.utils.datetime import utcmin, utcnow
 from app.db.models import Channel, User, Viewer, MAX_SESSION_RECOVERY_TIME
 
 from app.jstv import jstv_db, jstv_web, jstv_auth
-from app.jstv.jstv_error import JSTVAuthError, JSTVWebError
+from app.jstv.jstv_error import JSTVAuthError, JSTVAPIError
 
 logger = logging.getLogger(__name__)
 
@@ -209,17 +209,17 @@ async def on_connected(db: AsyncSession) -> set[Channel]:
 
     cutoff_at = min(now, last_event_at + timedelta(seconds=MAX_SESSION_RECOVERY_TIME))
 
-    # Fetch stream settings for all channels in parallel
+    # Fetch identity for all channels in parallel
     async def get_live_status_helper(
         channel: Channel,
-    ) -> tuple[Channel, jstv_web.StreamSettings | None]:
+    ) -> tuple[Channel, jstv_web.StreamIdentity | None]:
         try:
             access_token = await jstv_auth.get_access_token(channel.channel_id)
-            settings = await jstv_web.fetch_stream_settings(access_token)
-        except (JSTVAuthError, JSTVWebError):
+            identity = await jstv_web.fetch_identity(access_token)
+        except (JSTVAuthError, JSTVAPIError):
             return channel, None
 
-        return channel, settings
+        return channel, identity
 
     tasks = [
         get_live_status_helper(channel)
@@ -228,8 +228,8 @@ async def on_connected(db: AsyncSession) -> set[Channel]:
 
     # Process results as they come
     for task in asyncio.as_completed(tasks):
-        channel, settings = await task
-        is_live = settings.live if settings is not None else None
+        channel, identity = await task
+        is_live = identity.live if identity is not None else None
 
         # Trusted reconnection: no forced recovery
         if within_recovery_window:

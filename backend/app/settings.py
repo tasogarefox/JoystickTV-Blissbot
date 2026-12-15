@@ -25,8 +25,8 @@ def getenv_log_level(key: str, default: int) -> int:
 # Settings
 
 # Basic app settings
-APP_NAME = os.getenv("APP_NAME", "Febotliz")
-APP_SLUG = os.getenv("APP_SLUG", "febotliz")
+APP_NAME = os.getenv("APP_NAME") or "Blissbot"
+APP_SLUG = os.getenv("APP_SLUG") or "blissbot"
 PRODUCTION = getenv_bool("PRODUCTION", "0")
 DEBUG = getenv_bool("DEBUG", "0")
 FRONTEND_BASE_URL = "/app/"
@@ -34,9 +34,9 @@ NSFW_ENABLED = getenv_bool("NSFW_ENABLED", "0")
 POINTS_NAME = os.getenv("POINTS_NAME") or "Points"
 
 # Server settings
-SERVER_HOST = os.getenv("SERVER_HOST", "http://localhost")
-SERVER_PORT = int(os.getenv("SERVER_PORT", "29392"))
-SERVER_STATIC_PATH = os.getenv("SERVER_STATIC_PATH", "/static")
+SERVER_HOST = os.getenv("SERVER_HOST") or "http://localhost"
+SERVER_PORT = int(os.getenv("SERVER_PORT") or "29392")
+SERVER_STATIC_PATH = os.getenv("SERVER_STATIC_PATH") or "/static"
 
 # CORS
 CORS_ALLOW_ORIGINS = getenv_list("CORS_ALLOW_ORIGINS", "http://localhost:5173, http://127.0.0.1:5173, http://localhost:29392, http://127.0.0.1:29392")
@@ -44,23 +44,23 @@ CORS_ALLOW_METHODS = getenv_list("CORS_ALLOW_METHODS", "*")
 CORS_ALLOW_HEADERS = getenv_list("CORS_ALLOW_HEADERS", "*")
 
 # Encryption settings
-FERNET_KEY = os.getenv("FERNET_KEY", "")
+FERNET_KEY = os.getenv("FERNET_KEY") or ""
 if not FERNET_KEY:
     raise RuntimeError("You must set a strong FERNET_KEY!")
-SECRET_KEY = os.getenv("SECRET_KEY", "")
+SECRET_KEY = os.getenv("SECRET_KEY") or ""
 if PRODUCTION and not SECRET_KEY:
     raise RuntimeError("You must set a strong SECRET_KEY in production!")
-TOKEN_ALGORITHM = os.getenv("TOKEN_ALGORITHM", "HS256")
+TOKEN_ALGORITHM = os.getenv("TOKEN_ALGORITHM") or "HS256"
 
 # Logging settings
 LOG_LEVEL = getenv_log_level("LOG_LEVEL", logging.DEBUG if DEBUG else logging.INFO)
-LOG_DIR = Path(os.getenv("LOG_DIR", "logs")).resolve()
+LOG_DIR = Path(os.getenv("LOG_DIR") or "logs").resolve()
 LOG_FILE = LOG_DIR / "app.log"
 
 # Database settings
-DATABASE_DIR = Path(os.getenv("DATABASE_DIR", "database")).resolve()
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite+aiosqlite:///{DATABASE_DIR / 'app.db'}")
+DATABASE_DIR = Path(os.getenv("DATABASE_DIR") or "database").resolve()
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite+aiosqlite:///{DATABASE_DIR / 'app.db'}"
 
 # Connector settings
-MAX_INIT_ATTEMPTS = int(os.getenv("MAX_INIT_ATTEMPTS", 6))
-MAX_RECONNECT_DELAY = int(os.getenv("MAX_RECONNECT_DELAY", 60))
+MAX_INIT_ATTEMPTS = int(os.getenv("MAX_INIT_ATTEMPTS") or 6)
+MAX_RECONNECT_DELAY = int(os.getenv("MAX_RECONNECT_DELAY") or 60)

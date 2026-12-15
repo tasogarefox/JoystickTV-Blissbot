@@ -10,7 +10,7 @@ from app.db.database import AsyncSessionMaker
 from app.db.models import User, Channel, ChannelAccessToken
 
 from . import jstv_web
-from .jstv_error import JSTVTokenNotFound, JSTVTokenRefreshError, JSTVOAuthInitError, JSTVWebError
+from .jstv_error import JSTVTokenNotFound, JSTVTokenRefreshError, JSTVOAuthInitError, JSTVAPIError
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ async def get_access_token(channel_id: str) -> str:
         if token.expires_at - utcnow() < timedelta(hours=TOKEN_REFRESH_LEEWAY_HOURS):
             try:
                 data = await jstv_web.fetch_refresh_access_token(token.get_refresh_token())
-            except JSTVWebError as e:
+            except JSTVAPIError as e:
                 logger.error(f"Failed to refresh access token: {e}")
                 raise JSTVTokenRefreshError("Failed to refresh access token") from e
 
@@ -61,21 +61,21 @@ async def init_access_token(auth_code: str) -> str:
         # Get access token
         try:
             data = await jstv_web.fetch_init_access_token(auth_code)
-        except JSTVWebError as e:
+        except JSTVAPIError as e:
             logger.error(f"Failed to get access token: {e}")
             raise JSTVOAuthInitError("Access token initialization failed") from e
 
         # Get username from stream settings
         try:
-            stream_settings = await jstv_web.fetch_stream_settings(data.access_token)
-        except JSTVWebError as e:
+            identity = await jstv_web.fetch_identity(data.access_token)
+        except JSTVAPIError as e:
             logger.error(f"Failed to get stream settings: {e}")
             raise JSTVOAuthInitError("Access token initialization failed") from e
 
         # Load or create channel
         db_channel = await db.scalar(
             select(Channel)
-            .filter_by(channel_id=stream_settings.channel_id)
+            .filter_by(channel_id=identity.channel_id)
             .options(
                 joinedload(Channel.owner),
                 joinedload(Channel.access_token),
@@ -84,19 +84,19 @@ async def init_access_token(auth_code: str) -> str:
 
         is_new = db_channel is None
         if is_new:
-            db_channel = Channel(channel_id=stream_settings.channel_id)
+            db_channel = Channel(channel_id=identity.channel_id)
             db.add(db_channel)
             await db.flush()
 
         # Update or create user
         db_user = db_channel.owner if not is_new else None
         if db_user:
-            db_user.username = stream_settings.username
+            db_user.username = identity.username
         else:
-            db_user = await db.scalar(select(User).filter_by(username=stream_settings.username))
+            db_user = await db.scalar(select(User).filter_by(username=identity.username))
 
             if db_user is None:
-                db_user = User(username=stream_settings.username)
+                db_user = User(username=identity.username)
                 db.add(db_user)
                 await db.flush()
 
