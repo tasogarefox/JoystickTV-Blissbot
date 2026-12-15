@@ -162,7 +162,7 @@ QUIRKY_ANIMALS_MAP: dict[str, str] = {
 class WarudoConnector(WebSocketConnector):
     NAME: ClassVar[str] = NAME
 
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         return URL
 
     async def talk_receive(self, msg: ConnectorMessage) -> bool:

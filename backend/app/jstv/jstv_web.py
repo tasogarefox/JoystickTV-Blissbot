@@ -2,11 +2,11 @@ import os
 import asyncio
 import logging
 import httpx
-import base64
 from datetime import datetime, timedelta
 
 from pydantic import BaseModel, Field, computed_field
 
+from app.settings import SERVER_URL
 from app.utils.datetime import utcnow
 
 from .jstv_error import JSTVAPIRequestError
@@ -20,16 +20,11 @@ semaphore = asyncio.Semaphore(10)  # Limit concurrent web requests
 # Config
 
 CLIENT_ID = os.getenv("JOYSTICKTV_CLIENT_ID")
-CLIENT_SECRET = os.getenv("JOYSTICKTV_CLIENT_SECRET")
 assert CLIENT_ID, "Missing environment variable: JOYSTICKTV_CLIENT_ID"
-assert CLIENT_SECRET, "Missing environment variable: JOYSTICKTV_CLIENT_SECRET"
 
 HOST="https://joystick.tv"
 API_HOST="https://api.joystick.tv"
 WS_HOST="wss://api.joystick.tv/cable"
-
-ACCESS_TOKEN = base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode("ascii")).decode()
-GATEWAY_IDENTIFIER = '{"channel":"GatewayChannel"}'
 
 TOKEN_URL = f"{API_HOST}/api/oauth/token"
 
@@ -64,17 +59,18 @@ class StreamIdentity(BaseModel):
 # ==============================================================================
 # Functions
 
-async def fetch_init_access_token(auth_code: str) -> AccessData:
+async def fetch_init_access_token(auth_code: str, code_verifier: str, redirect_uri: str) -> AccessData:
     params = {
-        "redirect_uri": "unused",
-        "code": auth_code,
         "grant_type": "authorization_code",
+        "code": auth_code,
+        "redirect_uri": redirect_uri,
+        "code_verifier": code_verifier,
+        "client_id": CLIENT_ID,
     }
 
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
         "Accept": "application/json",
-        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     try:
@@ -93,12 +89,12 @@ async def fetch_refresh_access_token(refresh_token: str) -> AccessData:
     params = {
         "grant_type": "refresh_token",
         "refresh_token": refresh_token,
+        "client_id": CLIENT_ID,
     }
 
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
         "Accept": "application/json",
-        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     try:
@@ -144,7 +140,6 @@ async def send_test_event(event: str, data: str) -> None:
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "Authorization": f"Basic {ACCESS_TOKEN}",
     }
 
     url = f"{API_HOST}/echo"

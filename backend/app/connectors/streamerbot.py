@@ -24,7 +24,7 @@ class StreamerBotConnector(WebSocketConnector):
     def __init__(self, manager: ConnectorManager):
         super().__init__(manager)
 
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         return URL
 
     async def talk_receive(self, msg: ConnectorMessage) -> bool:

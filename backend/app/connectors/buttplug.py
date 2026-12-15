@@ -992,7 +992,7 @@ class ButtplugProxyConnector(WebSocketConnector):
         self.logger.level = BUTTPLUG_PROXY_LOG_LEVEL
         self.clients = ButtplugProxyClients()
 
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         return INTIFACE_URL
 
     async def _request_server_info(self) -> None:
@@ -1297,7 +1297,7 @@ class ButtplugReceiverConnector(WebSocketConnector):
     def intensity(self) -> int:
         return self._intensity
 
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         return self.device_websocket
 
     async def _send_handshake(self) -> None:

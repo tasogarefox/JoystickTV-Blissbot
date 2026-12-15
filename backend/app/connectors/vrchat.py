@@ -148,7 +148,7 @@ class VRChatConnector(BaseConnector):
         logger = self.logger.getChild(SERVER_HOST)
         return VRChatReceiver(SERVER_HOST, self.on_param, logger=logger)
 
-    def _create_connection(self) -> SimpleUDPClient:
+    async def _create_connection(self) -> SimpleUDPClient:
         return self._client
 
     @asynccontextmanager

@@ -405,7 +405,7 @@ class PiShockConnector(WebSocketConnector):
     # def user_id(self) -> int | None:
     #     return self.user_info.UserId if self.user_info else None
 
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         return URL
 
     async def talk_receive(self, msg: ConnectorMessage) -> bool:

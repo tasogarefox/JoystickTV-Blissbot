@@ -34,8 +34,9 @@ NSFW_ENABLED = getenv_bool("NSFW_ENABLED", "0")
 POINTS_NAME = os.getenv("POINTS_NAME") or "Points"
 
 # Server settings
-SERVER_HOST = os.getenv("SERVER_HOST") or "http://localhost"
+SERVER_HOST = os.getenv("SERVER_HOST") or "127.0.0.1"
 SERVER_PORT = int(os.getenv("SERVER_PORT") or "29392")
+SERVER_URL = f"{SERVER_HOST}:{SERVER_PORT}"
 SERVER_STATIC_PATH = os.getenv("SERVER_STATIC_PATH") or "/static"
 
 # CORS

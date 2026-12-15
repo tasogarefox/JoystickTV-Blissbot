@@ -9,17 +9,21 @@ import html
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.settings import getenv_list, POINTS_NAME
-from app.connector import ConnectorMessage, ConnectorManager, WebSocketConnector
+from app.connector import (
+    ConnectorMessage, ConnectorManager, WebSocketConnector,
+    ConnectorShutdown,
+)
 from app.connectors.warudo import QUIRKY_ANIMALS_MAP
 from app.handlers.jstv.commands import db as dbcmdhandlers
 from app.handlers.jstv.events import db as dbevhandlers
 
 from app.db.database import AsyncSessionMaker
+from app.db.models import ChannelAccessToken
 
 from app.events import jstv as evjstv
 
 from app.jstv import jstv_db
-from app.jstv.jstv_web import WS_HOST, ACCESS_TOKEN
+from app.jstv.jstv_web import WS_HOST
 from app.jstv import jstv_dbstate
 
 QUIRKY_ANIMALS_LIST = tuple(QUIRKY_ANIMALS_MAP.items())
@@ -31,7 +35,6 @@ QUIRKY_ANIMALS_LIST = tuple(QUIRKY_ANIMALS_MAP.items())
 GATEWAY_IDENTIFIER = '{"channel":"GatewayChannel"}'
 
 NAME = "JoystickTV"
-URL = f"{WS_HOST}?token={ACCESS_TOKEN}"
 
 SUBPROTOCOL_ACTIONABLE = websockets.Subprotocol("actioncable-v1-json")
 
@@ -69,12 +72,20 @@ class JoystickTVConnector(WebSocketConnector):
         super().__init__(manager)
         self.live_channels = {}
 
-    def _get_url(self) -> str:
-        return URL
+    async def _get_url(self) -> str:
+        async with AsyncSessionMaker.begin() as db:
+            # Get first token in database, if any.
+            # TODO: Find cleaner way to get the token. Maybe elsewhere.
+            token = await db.get(ChannelAccessToken, 1)
+            if token is None:
+                raise ConnectorShutdown("No channel to connect to")
 
-    def _create_connection(self) -> websockets.connect:
+            access_token = token.get_access_token()
+            return f"{WS_HOST}?token={access_token}"
+
+    async def _create_connection(self) -> websockets.connect:
         return websockets.connect(
-            self._get_url(),
+            await self._get_url(),
             subprotocols=[SUBPROTOCOL_ACTIONABLE],
         )
 

@@ -358,16 +358,16 @@ class WebSocketConnector(BaseConnector):
         super().__init__(manager)
 
     @abc.abstractmethod
-    def _get_url(self) -> str:
+    async def _get_url(self) -> str:
         """Return the URL to connect to."""
         ...
 
-    def _create_connection(self) -> websockets.connect:
-        return websockets.connect(self._get_url())
+    async def _create_connection(self) -> websockets.connect:
+        return websockets.connect(await self._get_url())
 
     @asynccontextmanager
     async def connect(self):
-        async with self._create_connection() as ws:
+        async with await self._create_connection() as ws:
             self._ws = ws
             yield
 

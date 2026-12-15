@@ -56,11 +56,11 @@ async def get_access_token(channel_id: str) -> str:
 
         return token.get_access_token()
 
-async def init_access_token(auth_code: str) -> str:
+async def init_access_token(auth_code: str, code_verifier: str, redirect_uri: str) -> str:
     async with AsyncSessionMaker.begin() as db:
         # Get access token
         try:
-            data = await jstv_web.fetch_init_access_token(auth_code)
+            data = await jstv_web.fetch_init_access_token(auth_code, code_verifier, redirect_uri)
         except JSTVAPIError as e:
             logger.error(f"Failed to get access token: {e}")
             raise JSTVOAuthInitError("Access token initialization failed") from e
