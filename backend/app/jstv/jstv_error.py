@@ -14,7 +14,7 @@ class JSTVOAuthInitError(JSTVAuthError):
     """OAuth initialization failed."""
 
 class JSTVAPIError(JSTVError):
-    """Base exception for JSTV-API exluding authentification."""
+    """Base exception for JSTV-API exluding authentication."""
 
 class JSTVAPIRequestError(JSTVAPIError):
     """JSTV API request failed."""
