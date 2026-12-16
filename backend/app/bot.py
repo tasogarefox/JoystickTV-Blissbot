@@ -37,7 +37,7 @@ class Bot(ConnectorManager):
         ButtplugConnector(self)
         # ButtplugProxyConnector(self)
         # ButtplugReceiverConnector(self)
-        PiShockConnector(self)
+        # PiShockConnector(self)
         VRChatConnector(self)
 
     async def run(self):
