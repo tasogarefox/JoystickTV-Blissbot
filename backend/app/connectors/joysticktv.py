@@ -32,7 +32,7 @@ QUIRKY_ANIMALS_LIST = tuple(QUIRKY_ANIMALS_MAP.items())
 # ==============================================================================
 # Config
 
-GATEWAY_IDENTIFIER = '{"channel":"GatewayChannel"}'
+GATEWAY_IDENTIFIER = '{"channel":"GatewayChannel","event_version":"v1"}'
 
 NAME = "JoystickTV"
 

@@ -115,6 +115,7 @@ class JSTVMessage(JSTVLoggedModel):
 
     isFake: bool = False
 
+    version: int = Field(alias="v", default=0)
     event: str
     type: str
 

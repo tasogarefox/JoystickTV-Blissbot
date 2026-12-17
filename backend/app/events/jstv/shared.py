@@ -25,6 +25,7 @@ class JSTVLoggedModel(FrozenBaseModel, LoggedBaseModel):
 
 class JSTVIdentifier(JSTVLoggedModel):
     channel: str
+    event_version: str | None = None
 
 
 # ==============================================================================
