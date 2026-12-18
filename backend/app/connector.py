@@ -9,8 +9,8 @@ import websockets
 import socket
 import time
 
-from .settings import MAX_INIT_ATTEMPTS, MAX_RECONNECT_DELAY
-from .utils.asyncio import async_select
+from app import settings, log
+from app.utils.asyncio import async_select
 
 
 # ==============================================================================
@@ -218,6 +218,8 @@ class BaseConnector(abc.ABC):
         self.logger = manager.logger.getChild(self.NAME)
         self._shutdown = asyncio.Event()
 
+        self._init_logger()
+
         manager.register(self)
 
     def __bool__(self):
@@ -226,6 +228,10 @@ class BaseConnector(abc.ABC):
     @property
     def is_connected(self) -> bool:
         return self._connected
+
+    def _init_logger(self) -> None:
+        # log.use_separate_log_file(self.logger)
+        pass
 
     async def shutdown(self):
         """Shutdown the connector."""
@@ -249,7 +255,7 @@ class BaseConnector(abc.ABC):
             reconnect_attempt += 1
 
             # Shut down if we've exceeded the maximum number of initial connection attempts
-            if initializing and reconnect_attempt > MAX_INIT_ATTEMPTS:
+            if initializing and reconnect_attempt > settings.MAX_INIT_ATTEMPTS:
                 self.logger.info("Unable to connect, shutting down connector...")
                 self._shutdown.set()
                 break
@@ -257,7 +263,7 @@ class BaseConnector(abc.ABC):
             # Delay reconnect if it's not the first attempt
             if reconnect_attempt > 1:
                 delay = min(
-                    MAX_RECONNECT_DELAY,
+                    settings.MAX_RECONNECT_DELAY,
                     2 ** (reconnect_attempt - 1),
                 )
                 self.logger.info("Reconnecting in %d seconds...", delay)
@@ -265,7 +271,7 @@ class BaseConnector(abc.ABC):
 
             #
             if initializing:
-                self.logger.info(f"Connecting [attempt {reconnect_attempt} of {MAX_INIT_ATTEMPTS}]...")
+                self.logger.info(f"Connecting [attempt {reconnect_attempt} of {settings.MAX_INIT_ATTEMPTS}]...")
             else:
                 self.logger.info("Reconnecting...")
 

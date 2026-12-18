@@ -1,3 +1,4 @@
+from typing import ClassVar
 import os
 
 import logging
@@ -11,18 +12,19 @@ from fastapi.exceptions import RequestValidationError
 
 from app import settings
 
-LOGGING_HANDLERS = []
+# LOG_FORMAT = "%(asctime)s [%(levelname)s] [%(name)s] %(filename)s:%(lineno)d:  %(message)s"
+LOG_FORMAT = "%(asctime)s [%(levelname)s] [%(name)s]: %(message)s"
 
 
 # ==============================================================================
 # Colorama
 
-# Initialize colorama (important on Windows)
+# Initialize colorama (important on old Windows)
 # init(autoreset=False)
 
 
 # ==============================================================================
-# ColorFormatter
+# Helper classes
 
 class ColorFormatter(logging.Formatter):
     COLORS = {
@@ -66,6 +68,18 @@ class ColorFormatter(logging.Formatter):
         ts = super().formatTime(record, datefmt)
         return f"{self.COLORS['TIME']}{ts}{self.COLORS['RESET']}"
 
+class DefaultFileLoggerExcludes(logging.Filter):
+    """
+    Filter to exclude loggers from default file handler
+    """
+    excludes: ClassVar[set[str]] = set()
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not any(
+            record.name == name or record.name.startswith(name + ".")
+            for name in self.excludes
+        )
+
 
 # ==============================================================================
 # Functions
@@ -73,8 +87,33 @@ class ColorFormatter(logging.Formatter):
 def get_logger() -> logging.Logger:
     return logging.getLogger(settings.APP_SLUG.capitalize())
 
-def get_logging_handlers() -> tuple[logging.Handler, ...]:
-    return tuple(LOGGING_HANDLERS)
+def exclude_from_default_file_logger(name: str) -> None:
+    DefaultFileLoggerExcludes.excludes.add(name)
+
+def use_separate_log_file(
+    logger: logging.Logger,
+    *,
+    maxBytes: int = 1_000_000,
+    backupCount: int = 3
+) -> None:
+    sane_name = "".join(
+        x if x.isalnum() or x in "_-." else "_"
+        for x in logger.name
+    )
+
+    filename = settings.LOG_DIR / f"{sane_name}.log"
+
+    handler = RotatingFileHandler(
+        filename=filename,
+        maxBytes=maxBytes,
+        backupCount=backupCount,
+        encoding="utf-8",
+        errors="backslashreplace",
+    )
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+
+    logger.addHandler(handler)
+    exclude_from_default_file_logger(logger.name)
 
 __done_setup_logging = False
 def has_setup_logging() -> bool:
@@ -87,46 +126,45 @@ def setup_logging() -> None:
     __done_setup_logging = True
 
     # Create log directory
-    if not os.path.exists(settings.LOG_DIR):
-        os.makedirs(settings.LOG_DIR)
+    os.makedirs(settings.LOG_DIR, exist_ok=True)
 
-    # log_format = "%(asctime)s [%(levelname)s] [%(name)s] %(filename)s:%(lineno)d:  %(message)s"
-    log_format = "%(asctime)s [%(levelname)s] [%(name)s]: %(message)s"
+    handlers: list[logging.Handler] = []
 
     # Create colored stream handler
     handler = logging.StreamHandler()
-    handler.setFormatter(ColorFormatter(log_format))
-    LOGGING_HANDLERS.append(handler)
+    handler.setFormatter(ColorFormatter(LOG_FORMAT))
+    handlers.append(handler)
 
     # Create rotating file handler
     handler = RotatingFileHandler(
-        settings.LOG_FILE,
+        filename=settings.LOG_FILE,
         maxBytes=1_000_000,
         backupCount=10,
         encoding="utf-8",
         errors="backslashreplace",
     )
-    handler.setFormatter(logging.Formatter(log_format))
-    LOGGING_HANDLERS.append(handler)
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    handler.addFilter(DefaultFileLoggerExcludes())
+    handlers.append(handler)
 
-    # Add filter to ignore obswsc.client
+    # Create filter to ignore obswsc.client
     class IgnoreOBSWSC(logging.Filter):
         def filter(self, record: logging.LogRecord) -> bool:
             return not record.pathname.replace("\\", "/").endswith("/obswsc/client.py")
 
-    for handler in LOGGING_HANDLERS:
+    for handler in handlers:
         handler.addFilter(IgnoreOBSWSC())
 
     # # Add handlers to logger
     # logger = get_logger()
-    # for handler in LOGGING_HANDLERS:
+    # for handler in handlers:
     #     logger.addHandler(handler)
 
     # Set up logging configuration
     logging.basicConfig(
         level=settings.LOG_LEVEL,
-        format=log_format,
-        handlers=LOGGING_HANDLERS,
+        format=LOG_FORMAT,
+        handlers=handlers,
     )
 
 def hijack_uvicorn_logs() -> None:
